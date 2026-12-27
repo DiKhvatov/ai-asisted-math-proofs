@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="800" viewBox="0 0 1160 800" role="img" aria-labelledby="title desc">
+<title id="title">Model performance on finite1</title>
+<desc id="desc">Lean acceptance by parameter count on a log scale. Models with unknown sizes are shown separately.</desc>
+<rect width="1160" height="800" fill="#ffffff"/>
+<g font-family="system-ui, -apple-system, sans-serif" fill="#15273a">
+<text x="50.00" y="52.00" font-size="32" text-anchor="start" font-weight="700">Model performance on finite1</text>
+<text x="51.00" y="83.00" font-size="17" text-anchor="start" fill="#456079">Lean acceptance rate · one attempt per formulation</text>
+<rect x="51.00" y="105.00" width="13.00" height="13.00" fill="#2364aa"/>
+<text x="73.00" y="117.00" font-size="14" text-anchor="start">Qwen3 · local inference</text>
+<rect x="315.00" y="105.00" width="13.00" height="13.00" fill="#007b70"/>
+<text x="337.00" y="117.00" font-size="14" text-anchor="start">Ollama Cloud · via OpenCode</text>
+<path d="M90.00,450.00 L1110.00,450.00" stroke="#e2e9f0" stroke-width="1"/>
+<text x="80.00" y="455.00" font-size="13" text-anchor="end" fill="#456079">0%</text>
+<path d="M90.00,394.00 L1110.00,394.00" stroke="#e2e9f0" stroke-width="1"/>
+<text x="80.00" y="399.00" font-size="13" text-anchor="end" fill="#456079">20%</text>
+<path d="M90.00,338.00 L1110.00,338.00" stroke="#e2e9f0" stroke-width="1"/>
+<text x="80.00" y="343.00" font-size="13" text-anchor="end" fill="#456079">40%</text>
+<path d="M90.00,282.00 L1110.00,282.00" stroke="#e2e9f0" stroke-width="1"/>
+<text x="80.00" y="287.00" font-size="13" text-anchor="end" fill="#456079">60%</text>
+<path d="M90.00,226.00 L1110.00,226.00" stroke="#e2e9f0" stroke-width="1"/>
+<text x="80.00" y="231.00" font-size="13" text-anchor="end" fill="#456079">80%</text>
+<path d="M90.00,170.00 L1110.00,170.00" stroke="#e2e9f0" stroke-width="1"/>
+<text x="80.00" y="175.00" font-size="13" text-anchor="end" fill="#456079">100%</text>
+<path d="M90.00,450.00 L1110.00,450.00" stroke="#63798d" stroke-width="1"/>
+<rect x="119.28" y="442.16" width="52.00" height="7.84" fill="#2364aa"/>
+<text x="145.28" y="429.16" font-size="16" text-anchor="middle" fill="#2364aa" font-weight="700">2.8%</text>
+<text x="145.28" y="474.00" font-size="13" text-anchor="middle" font-weight="700">Qwen3 1.7B</text>
+<text x="145.28" y="494.00" font-size="12" text-anchor="middle" fill="#456079">1.7B</text>
+<rect x="338.30" y="407.44" width="52.00" height="42.56" fill="#2364aa"/>
+<text x="364.30" y="394.44" font-size="16" text-anchor="middle" fill="#2364aa" font-weight="700">15.2%</text>
+<text x="364.30" y="474.00" font-size="13" text-anchor="middle" font-weight="700">Qwen3 8B</text>
+<text x="364.30" y="494.00" font-size="12" text-anchor="middle" fill="#456079">8B</text>
+<rect x="417.44" y="367.12" width="52.00" height="82.88" fill="#2364aa"/>
+<text x="443.44" y="354.12" font-size="16" text-anchor="middle" fill="#2364aa" font-weight="700">29.6%</text>
+<text x="443.44" y="474.00" font-size="13" text-anchor="middle" font-weight="700">Qwen3 14B</text>
+<text x="443.44" y="494.00" font-size="12" text-anchor="middle" fill="#456079">14B</text>
+<rect x="529.86" y="324.56" width="52.00" height="125.44" fill="#007b70"/>
+<text x="555.86" y="311.56" font-size="16" text-anchor="middle" fill="#007b70" font-weight="700">44.8%</text>
+<text x="555.86" y="474.00" font-size="13" text-anchor="middle" font-weight="700">Gemma 4</text>
+<text x="555.86" y="494.00" font-size="12" text-anchor="middle" fill="#456079">31B</text>
+<rect x="717.69" y="201.36" width="52.00" height="248.64" fill="#007b70"/>
+<text x="743.69" y="188.36" font-size="16" text-anchor="middle" fill="#007b70" font-weight="700">88.8%</text>
+<text x="743.69" y="474.00" font-size="13" text-anchor="middle" font-weight="700">gpt-oss</text>
+<text x="743.69" y="494.00" font-size="12" text-anchor="middle" fill="#456079">117B</text>
+<rect x="855.03" y="171.12" width="52.00" height="278.88" fill="#007b70"/>
+<text x="881.03" y="158.12" font-size="16" text-anchor="middle" fill="#007b70" font-weight="700">99.6%</text>
+<text x="881.03" y="474.00" font-size="13" text-anchor="middle" font-weight="700">MiMo Flash</text>
+<text x="881.03" y="494.00" font-size="12" text-anchor="middle" fill="#456079">309B</text>
+<rect x="1034.59" y="171.12" width="52.00" height="278.88" fill="#007b70"/>
+<text x="1060.59" y="158.12" font-size="16" text-anchor="middle" fill="#007b70" font-weight="700">99.6%</text>
+<text x="1060.59" y="474.00" font-size="13" text-anchor="middle" font-weight="700">Amazon Ergo</text>
+<text x="1060.59" y="494.00" font-size="12" text-anchor="middle" fill="#456079">1100B</text>
+<text x="600.00" y="526.00" font-size="15" text-anchor="middle" fill="#456079">Total parameters, billions · log scale</text>
+<path d="M51.00,548.00 L1110.00,548.00" stroke="#e2e9f0" stroke-width="1"/>
+<text x="50.00" y="581.00" font-size="21" text-anchor="start" font-weight="700">Models with undisclosed parameter counts</text>
+<text x="51.00" y="616.00" font-size="15" text-anchor="start">GPT-5.6 Luna</text>
+<rect x="239.00" y="603.00" width="590.00" height="14.00" fill="#e9eef4"/>
+<rect x="239.00" y="603.00" width="580.56" height="14.00" fill="#7657a8"/>
+<text x="844.00" y="616.00" font-size="14" text-anchor="start">246/250  (98.4%)</text>
+<text x="51.00" y="645.00" font-size="15" text-anchor="start">GPT-6.2 Sol</text>
+<rect x="239.00" y="632.00" width="590.00" height="14.00" fill="#e9eef4"/>
+<rect x="239.00" y="632.00" width="590.00" height="14.00" fill="#7657a8"/>
+<text x="844.00" y="645.00" font-size="14" text-anchor="start">250/250  (100.0%)</text>
+<text x="51.00" y="674.00" font-size="15" text-anchor="start">GPT-6.3 Astra¹</text>
+<rect x="239.00" y="661.00" width="590.00" height="14.00" fill="#e9eef4"/>
+<rect x="239.00" y="661.00" width="590.00" height="14.00" fill="#b7a5d8"/>
+<text x="844.00" y="674.00" font-size="14" text-anchor="start">3/3  (100.0%)</text>
+<text x="51.00" y="725.00" font-size="13" text-anchor="start" fill="#456079">Top panel: 250 eligible tasks per model except Ergo (248/249, one technical failure).</text>
+<text x="51.00" y="746.00" font-size="13" text-anchor="start" fill="#456079">¹ Astra: three controls only; D13 uses a successful retry after a technical failure.</text>
+<text x="51.00" y="767.00" font-size="13" text-anchor="start" fill="#456079">DeepSeek V4.1 Flash and Nemotron 3.5 Lightning: no replies in three attempts each; rates undefined.</text>
+</g>
+</svg>
