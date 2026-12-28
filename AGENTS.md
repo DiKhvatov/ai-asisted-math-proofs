@@ -13,7 +13,7 @@ installation or private files are required. Do not launch experiments, retry fai
 or resume the cancelled MiMo run as part of analysis.
 
 Use the subject named by the teammate or clearly indicated by their working folder.
-If unclear, ask which of these four they own. Use one CSV, not all files in `reports/`.
+If unclear, ask which of these five they own. Use one CSV, not all files in `reports/`.
 
 | Subject / CLI argument | Public observations | Task index | Base IDs | Planned per model |
 |---|---|---|---|---:|
@@ -21,6 +21,7 @@ If unclear, ask which of these four they own. Use one CSV, not all files in `rep
 | Discrete mathematics `discrete` | [CSV](reports/snapshot/discrete.csv) | [finite1](data/finite1/index.jsonl) | D01–D25 | 125 |
 | Group theory `algebra` | [CSV](reports/snapshot/algebra.csv) | [algebra1](data/algebra1/index.jsonl) | G1_01–G5_10 | 250 |
 | Real and functional analysis `analysis` | [CSV](reports/snapshot/analysis.csv) | [analysis1](data/analysis1/index.jsonl) | t11–t50 | 200 |
+| General topology `topology` | [CSV](reports/snapshot/topology.csv) | [topology1](data/topology1/index.jsonl) | T03–T48 (nonconsecutive) | 75 |
 
 Keep your scripts, report and figures under `reports/<subject>/` (e.g.
 `reports/algebra/analyze.py`, `reports/algebra/README.md`, `reports/algebra/figures/`).
@@ -44,7 +45,8 @@ python3 -m unittest tests.test_snapshot
 
 Replace `algebra` with your argument. Compare the unfiltered result with the
 [published totals](reports/snapshot/README.md). The CLI defaults to the seven
-shared models. Luna and Sol are additional **finite1-only** runs; select explicitly
+shared models except for topology, where MiMo was never scheduled. Skip the
+MiMo and split commands for topology. Luna and Sol are additional **finite1-only** runs; select explicitly
 with `--model gpt-5.6-luna --model gpt-6.2-sol`. Never pad other subjects with
 zeroes for those models. `dev1`, mock, baseline, smoke-only and partial Astra
 records are outside this panel. The finite cloud controls are already included once.
@@ -92,7 +94,10 @@ records are outside this panel. The finite cloud controls are already included o
 - **Analysis:** t11–t30 are real analysis, t31–t50 functional analysis. Levels are
   missing by design. Do not infer difficulty from task order. Distinguish
   formalization limitations from generation failures. See [subjects](docs/subjects.md).
-- The two protocols use different prompts, languages, libraries, budgets and
+- **Topology:** 15 problems, no split or levels. Use the five-formulation snapshot
+  for robustness. The additional [English-only attempts](reports/topology/english.csv)
+  match canonical rows by model and base ID for a separate formalization comparison.
+- The protocols use different prompts, languages, libraries, budgets and
   transformations. Do not infer intrinsic subject difficulty from pooled scores.
 
 ## Paired analysis and reporting

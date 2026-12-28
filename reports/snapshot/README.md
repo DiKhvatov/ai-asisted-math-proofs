@@ -55,3 +55,14 @@ See the [analysis guide](../../AGENTS.md) for matched comparisons and limitation
 | gpt-oss-120b | all | 200 | 0 | 0 | 3 | 197 | 10 | 5.1% | 8.06 |
 | mimo-v2.6-flash | all | 200 | 68 | 2 | 27 | 103 | 0 | 0.0% | 2.87 |
 | ergo | all | 200 | 0 | 0 | 13 | 187 | 28 | 15.0% | 43.34 |
+
+## [Topology](topology.csv)
+
+| Model | Group | Rows | Unsent | Interrupted | Technical | Eligible | Accepted | Rate | Median s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| qwen3-1.7b | all | 75 | 0 | 0 | 0 | 75 | 0 | 0.0% | 7.09 |
+| qwen3-8b | all | 75 | 0 | 0 | 0 | 75 | 0 | 0.0% | 1.60 |
+| qwen3-14b | all | 75 | 0 | 0 | 0 | 75 | 0 | 0.0% | 3.59 |
+| gemma4-31b | all | 75 | 0 | 0 | 1 | 74 | 0 | 0.0% | 1.12 |
+| gpt-oss-120b | all | 75 | 0 | 0 | 0 | 75 | 29 | 38.7% | 3.63 |
+| ergo | all | 75 | 0 | 0 | 0 | 75 | 41 | 54.7% | 5.21 |

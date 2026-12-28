@@ -5,6 +5,7 @@ data/*
 !data/finite1/
 !data/analysis1/
 !data/algebra1/
+!data/topology1/
 data/*/*
 !data/*/base.md
 !data/*/catalog.md

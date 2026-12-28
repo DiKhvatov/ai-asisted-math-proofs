@@ -44,7 +44,7 @@ def topic(t):
     family = t["family"]
     if family == "G":
         return TOPICS[int(t["base_task_id"][1])-1]
-    if family == "t":
+    if family in ("t", "T"):
         return t["section"]
     return "Probability" if family == "P" else "Discrete mathematics"
 

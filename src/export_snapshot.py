@@ -102,6 +102,18 @@ def export(dataset, index, records, sections, models):
             writer.writerows(matrix[k] for k in sorted(matrix))
 
 
+def write_summary():
+    report = ["# Single-shot results by subject", "",
+              "Rate = accepted / eligible. Median generation time in seconds over eligible rows.",
+              "Rows include all planned assignments. MiMo was stopped early on algebra and analysis.",
+              "See the [analysis guide](../../AGENTS.md) for matched comparisons and limitations.", ""]
+    for section in SECTIONS:
+        models = PANEL+EXTRA if section in ("probability", "discrete") else None
+        report.extend([f"## [{section.title()}]({section}.csv)", "",
+                       *markdown(table(section, models)), ""])
+    (SNAPSHOT/"README.md").write_text("\n".join(report), encoding="utf-8")
+
+
 if __name__ == "__main__":
     SNAPSHOT.mkdir(parents=True, exist_ok=True)
     finite = {r["task_id"]: r for r in load("finite1")}
@@ -113,12 +125,5 @@ if __name__ == "__main__":
         family = SECTIONS[name][0]
         export(name+"1", subjects, (r for r in records if r[1].startswith(family)),
                (name,), PANEL)
-    report = ["# Single-shot results by subject", "",
-              "Rate = accepted / eligible. Median generation time in seconds over eligible rows.",
-              "Rows include all planned assignments. MiMo was stopped early on algebra and analysis.",
-              "See the [analysis guide](../../AGENTS.md) for matched comparisons and limitations.", ""]
-    for section in SECTIONS:
-        models = PANEL+EXTRA if section in ("probability", "discrete") else PANEL
-        report.extend([f"## [{section.title()}]({section}.csv)", "",
-                       *markdown(table(section, models)), ""])
-    (SNAPSHOT/"README.md").write_text("\n".join(report), encoding="utf-8")
+    # Topology is exported separately by topology_robustness.py.
+    write_summary()

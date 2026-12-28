@@ -7,10 +7,11 @@ from statistics import median
 
 SNAPSHOT = Path(__file__).resolve().parents[1] / "reports" / "snapshot"
 SECTIONS = {"probability": ("P", 25), "discrete": ("D", 25),
-            "algebra": ("G", 50), "analysis": ("t", 40)}
+            "algebra": ("G", 50), "analysis": ("t", 40), "topology": ("T", 15)}
 PANEL = ("qwen3-1.7b", "qwen3-8b", "qwen3-14b", "gemma4-31b",
          "gpt-oss-120b", "mimo-v2.6-flash", "ergo")
 EXTRA = ("gpt-5.6-luna", "gpt-6.2-sol")
+TOPOLOGY_PANEL = tuple(m for m in PANEL if m != "mimo-v2.6-flash")
 VARIANTS = ("canonical", "paraphrased", "shuffled", "renamed", "distractors")
 TECHNICAL = {"provider_error", "verifier_infra_error", "name_collision"}
 MISSING = {"interrupted", "unsent"}
@@ -52,7 +53,9 @@ def pairs(rows, variant):
     return n, losses, gains, f"{100*(gains-losses)/n:+.1f}" if n else "NA"
 
 
-def table(section, models=PANEL, group=None, paired=False, matched=False, split=None):
+def table(section, models=None, group=None, paired=False, matched=False, split=None):
+    if models is None:
+        models = TOPOLOGY_PANEL if section == "topology" else PANEL
     rows = load_section(section)
     if split:
         rows = [r for r in rows if r["split"] == split]
@@ -92,8 +95,13 @@ if __name__ == "__main__":
     view.add_argument("--group", choices=["variant", "level", "topic", "status", "regime", "split"])
     view.add_argument("--paired", action="store_true", help="compare variants with canonical")
     args = parser.parse_args()
-    models = args.model or PANEL
-    if args.section in ("algebra", "analysis") and set(models).intersection(EXTRA):
+    models = args.model
+    if args.section == "topology":
+        if args.split:
+            parser.error("Topology was run without a pilot/holdout split")
+        if set(models or ()) - set(TOPOLOGY_PANEL):
+            parser.error("Topology models: " + ", ".join(TOPOLOGY_PANEL))
+    elif args.section in ("algebra", "analysis") and set(models or ()).intersection(EXTRA):
         parser.error("Luna and Sol ran on finite1 only")
     print("\n".join(markdown(table(args.section, models, args.group, args.paired,
                                    args.common, args.split))))
