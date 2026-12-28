@@ -1,0 +1,235 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme{Boadilla}
+\setbeamertemplate{title page}[default][colsep=-4bp,rounded=false,shadow=false]
+\useinnertheme{default}
+\usepackage{booktabs,lmodern}
+\usefonttheme{professionalfonts}
+\definecolor{navy}{RGB}{38,61,97}
+\setbeamercolor{structure}{fg=navy}
+\setbeamercolor{titlelike}{fg=navy,bg=white}
+\setbeamercolor{palette primary}{fg=navy,bg=navy!8}
+\setbeamercolor{palette secondary}{fg=navy,bg=navy!12}
+\setbeamercolor{palette tertiary}{fg=white,bg=navy}
+\setbeamercolor{block title}{fg=navy,bg=navy!10}
+\setbeamercolor{block body}{fg=black,bg=navy!3}
+\setbeamerfont{frametitle}{size=\Large}
+\setbeamerfont{title}{size=\LARGE}
+\setbeamersize{text margin left=8mm,text margin right=8mm}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}{\small$\bullet$}
+\setbeamertemplate{blocks}[default]
+\renewcommand{\arraystretch}{1.21}
+\newcommand{\repo}{https://github.com/DiKhvatov/ai-asisted-math-proofs}
+\newcommand{\refdata}[2]{\href{\repo/blob/6e4c334b7386e085cbe4aa1bbeaa0f23ac586738/#1}{#2}}
+\newcommand{\tbl}[2]{\par\medskip{\small\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}#1@{}}\toprule #2\bottomrule\end{tabular*}\par}\medskip}
+\title[Proof generation in Lean 4]{Automated proof generation in Lean 4}
+\subtitle{Acceptance rates and sensitivity to problem formulation}
+\author[Lean Proof Lab]{Lean Proof Lab}
+\institute[]{\href{\repo}{\texttt{github.com/DiKhvatov/ai-asisted-math-proofs}}}
+\date[Study results]{\small\refdata{reports/snapshot/README.md}{Experimental results, revision \texttt{6e4c334}}}
+\begin{document}
+\begin{frame}[plain]
+\titlepage
+\note{The links on the title page lead to the project and its public data. All summaries include every available split.}
+\end{frame}
+
+\section{Experimental design}
+\begin{frame}{Problem sets and experimental design}
+We tested whether a model could prove the same result under five formulations. Each model had one attempt per assigned formulation.
+\tbl{lrrrl}{Subject & Problems & Prompts & Models & Required output\\\midrule
+Probability &25&125&9& Numerator in proof template\\
+Discrete mathematics &25&125&9& Count in proof template\\
+Group theory &50&250&7& Mathlib proof\\
+Analysis &40&200&7& Mathlib proof\\
+Topology &15&75&6& Mathlib proof\\}
+The finite tasks supplied the equations. The 155 problems yielded 775 prompts. The five versions of each problem share a mathematical target, so we treat them as related observations.
+\note{See README.md and docs/finite1.md. On the finite tasks the model receives the equations. The conditional probability tasks use a scaled numerator.}
+\end{frame}
+
+\begin{frame}{Verification and exclusions}
+\begin{description}[Mathlib proofs]
+\item[Finite tasks] The model must supply a natural number in a fixed Lean proof template. The checker reconstructs the proof and runs the \texttt{omega} tactic.
+\item[Mathlib proofs] Lean checks the proof against the supplied theorem. The verifier permits only \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound} as axiom dependencies.
+\end{description}
+\begin{block}{Acceptance rate across eligible assignments}
+\[
+\frac{\text{accepted}}{\text{accepted}+\text{eligible failures}}
+=\frac{1{,}839}{1{,}839+3{,}749}=32.9\%.
+\]
+\end{block}
+\small Of 5,850 planned assignments, 102 had technical errors, 2 were interrupted and 158 were never sent. We excluded all 262 from the denominator.
+\note{See docs/decisions.md and docs/subjects.md. Format violations count as failures even if Lean never runs. The pooled rate weights models by eligible volume.}
+\end{frame}
+
+\begin{frame}{Closure of a union (topology, T03)}
+\begin{block}{Problem T03}
+Let $F$ and $G$ be closed subsets of a topological space $X$. If $A\subseteq F$ and $B\subseteq G$, prove that $\overline{A\cup B}\subseteq F\cup G$.
+\end{block}
+\medskip
+{\small\ttfamily
+theorem goal $\{\mathtt{X : Type*}\}$ [TopologicalSpace X] (A B F G : Set X)\\
+\quad (ha : A $\subseteq$ F) (hb : B $\subseteq$ G) (hf : IsClosed F) (hg : IsClosed G) :\\
+\quad closure (A $\cup$ B) $\subseteq$ F $\cup$ G :=\par}
+\medskip
+\begin{proof}
+The union $F\cup G$ is closed and contains $A\cup B$. The closure of $A\cup B$ is the smallest closed set containing it.
+\end{proof}
+\note{The declaration is from data/topology1/catalog.md. The mathematical argument illustrates the task and is not a model transcript.}
+\end{frame}
+
+\begin{frame}{Five formulations of the same theorem}
+For T03, we kept the claim about closure fixed and changed how the prompt presented it.
+\tbl{llcc}{Version & Modification & Ergo & gpt-oss-120b\\\midrule
+Original & English text followed by Lean & Pass & Pass\\
+Paraphrased & Reword the English statement & Pass & Fail\\
+Reordered & Put the Lean declaration first & Pass & Pass\\
+Renamed & Rename Lean identifiers & Pass & Pass\\
+Distractor & Add the fact that 17 is prime & Fail & Pass\\}
+Both models passed four versions. Ergo failed with the distractor and gpt-oss-120b failed on the paraphrase.
+\par\medskip\small
+For the finite problems, reordering permuted the equations. The distractor introduced an unrelated count.
+\note{See data/topology1/catalog.md, reports/topology/robustness.md and docs/finite1.md.}
+\end{frame}
+
+\section{Results}
+% python src/section.py SUBJECT --common --model ergo --model gpt-oss-120b
+\begin{frame}{Matched comparison by subject}
+Ergo and gpt-oss-120b were the only models with accepted proofs in every subject. We compare them on prompts with two eligible outcomes.
+\tbl{lrrrr}{Subject & Prompts & Ergo & gpt-oss-120b & Difference\\\midrule
+Probability&124&123 (99.2\%)&109 (87.9\%)&11.3 pp\\
+Discrete mathematics&125&125 (100\%)&112 (89.6\%)&10.4 pp\\
+Group theory&236&142 (60.2\%)&81 (34.3\%)&25.8 pp\\
+Analysis&184&27 (14.7\%)&10 (5.4\%)&9.2 pp\\
+Topology&75&41 (54.7\%)&29 (38.7\%)&16.0 pp\\}
+In group theory, both models succeeded on 67 prompts. Ergo alone succeeded on 75 and gpt-oss-120b alone on 14.
+\par\medskip\footnotesize Differences in percentage points use unrounded rates. All splits are included.
+\note{Intersect eligible task IDs within subject. For group theory, 80 prompts received two failures. The appendix gives coverage before matching.}
+\end{frame}
+
+% python src/section.py analysis --common --group topic --model ergo --model gpt-oss-120b
+\begin{frame}{Real and functional analysis}
+Each field contributed 20 problems and 100 formulations. Of these, 93 in real analysis and 91 in functional analysis had a verdict for both models.
+\tbl{lrrr}{Outcome on the same prompt & Real & Functional & Total\\\midrule
+Both succeeded & 1&3&4\\
+Only Ergo succeeded &10&13&23\\
+Only gpt-oss-120b succeeded &0&6&6\\
+Neither succeeded &82&69&151\\\midrule
+Total &93&91&184\\}
+In real analysis, ten of Ergo's eleven successes were unique to Ergo. In functional analysis, six of the nine gpt-oss-120b successes were unique to that model.
+\note{Pair on task_id, then count the four combinations of success in each topic. t11 through t30 are real analysis and t31 through t50 are functional analysis.}
+\end{frame}
+
+% python src/section.py algebra --paired --model ergo
+% python src/section.py topology --paired --model ergo
+\begin{frame}{Paired changes relative to the original prompt}
+For each problem, a \emph{loss} means Ergo passed the original and failed the variant. A \emph{gain} means the reverse. Each pair needs two eligible outcomes.
+\tbl{llrrrr}{Subject & Variant & Pairs & Losses & Gains & Net change\\\midrule
+Group theory & Paraphrased &46&5&1&$-8.7$ pp\\
+& Reordered &47&6&1&$-10.6$ pp\\
+& Renamed &45&7&1&$-13.3$ pp\\
+& Distractor &45&8&2&$-13.3$ pp\\\midrule
+Topology & Paraphrased &15&1&4&$+20.0$ pp\\
+& Reordered &15&2&2&$0.0$ pp\\
+& Renamed &15&2&1&$-6.7$ pp\\
+& Distractor &15&3&2&$-6.7$ pp\\}
+\small Reordering changed four topology outcomes without changing the overall rate.
+\note{Net change in percentage points equals 100 times gains less losses divided by pairs. The topology variants ran later than the original prompts.}
+\end{frame}
+
+% Require five eligible task IDs per base for each model, then sum success per base.
+\begin{frame}{Consistency across all five formulations}
+For 132 of 155 problems, both models received a verdict on all five versions. Each column counts problems with exactly $k$ accepted versions.
+{\renewcommand{\arraystretch}{1.05}
+\tbl{llrrrrrrr}{Subject & Model & $k=0$ & 1 & 2 & 3 & 4 & 5 & Total\\\midrule
+Probability & Ergo &0&0&0&0&1&23&24\\
+&gpt-oss-120b &0&0&0&3&7&14&24\\
+Discrete mathematics &Ergo &0&0&0&0&0&25&25\\
+&gpt-oss-120b &0&0&0&2&9&14&25\\
+Group theory &Ergo &9&3&2&5&3&20&42\\
+&gpt-oss-120b &21&3&2&2&5&9&42\\
+Analysis &Ergo &16&3&3&2&1&1&26\\
+&gpt-oss-120b &22&2&1&0&1&0&26\\
+Topology &Ergo &2&3&2&2&2&4&15\\
+&gpt-oss-120b &6&2&1&1&3&2&15\\}}
+\small Ergo solved at least one version of 13 topology problems and all five versions of just four.
+\note{Each version uses a distinct prompt. This is not an estimate of success after five retries. Exclusions can change the mix of complete problems.}
+\end{frame}
+
+\begin{frame}{Topology without a supplied Lean statement}
+In a separate experiment, models received the English problem and the Lean environment. They had to write both the theorem and its proof. A semantic review checked whether the statement matched the problem.
+\tbl{lrrrr}{Model & Given statement & English only & Losses & Gains\\\midrule
+Ergo&8/15 (53.3\%)&7/15 (46.7\%)&3&2\\
+gpt-oss-120b&6/15 (40.0\%)&2/15 (13.3\%)&5&1\\}
+For gpt-oss-120b, only one of the six original successes carried over. The model also solved one previously missed problem.
+\par\medskip\small
+All three Qwen3 models and Gemma4-31B scored 0/15 in both conditions. The 90 additional responses fall outside the main study.
+\note{See reports/topology/summary.md. We paired all 15 problems per model by base ID. Each original result is counted once in the main study.}
+\end{frame}
+
+\begin{frame}{Failure categories by subject}
+The verifier recorded 3,749 eligible failures. A response could fail the format check before Lean examined its mathematical content.
+\tbl{lrrrrr}{Subject & Type error & Open goals & Disallowed & Timeout & Total\\\midrule
+Probability&381&0&36&0&417\\
+Discrete mathematics&346&0&40&0&386\\
+Group theory&685&379&269&2&1,335\\
+Analysis&476&371&380&5&1,232\\
+Topology&134&190&55&0&379\\\midrule
+Total&2,022&940&780&7&3,749\\}
+Type errors accounted for 53.9\% of failures. In topology the most frequent outcome among failures was an unfinished proof, with 190 cases out of 379.
+\note{Group the five snapshot files by status, restricted to success equal to zero. Type error is a broad elaboration category. Disallowed includes format and policy rejections.}
+\end{frame}
+
+\begin{frame}{Conclusions and limitations}
+\begin{itemize}\setlength{\itemsep}{7pt}
+\item On shared prompts, Ergo's largest advantage over gpt-oss-120b was in group theory, with 61 additional accepted proofs out of 236 prompts.
+\item Paraphrasing coincided with a net gain of three successes for Ergo in topology and a net loss of four in group theory.
+\item The finite tasks supplied equations and a fixed proof template. Differences in proof requirements and time limits prevent us from ranking subjects by intrinsic difficulty.
+\end{itemize}
+\begin{block}{Identifying the effect of wording}
+We sampled each prompt once and ran the topology variants in a later batch. Repeating and interleaving the prompts under fixed settings would help separate wording effects from variation between runs.
+\end{block}
+\note{Interpret the contrasts descriptively. A future study should keep all variants of a problem together when estimating uncertainty.}
+\end{frame}
+
+\section{Appendix}
+\begin{frame}{Appendix A. Acceptance rates by model and subject}
+\small Each entry gives accepted proofs divided by eligible assignments, before matching. A dash means that the model had no scheduled run.
+\par
+{\renewcommand{\arraystretch}{1.11}
+\tbl{lrrrrr}{Model & Probability & Discrete & Groups & Analysis & Topology\\\midrule
+Qwen3-1.7B&2/125&5/125&0/250&0/200&0/75\\
+Qwen3-8B&18/125&20/125&5/250&0/200&0/75\\
+Qwen3-14B&32/125&42/125&7/250&0/200&0/75\\
+Gemma4-31B&52/125&60/125&22/239&0/183&0/74\\
+gpt-oss-120b&110/125&112/125&83/249&10/197&29/75\\
+Ergo&123/124&125/125&143/237&28/187&41/75\\
+MiMo-v2.6-Flash&124/125&125/125&25/145&0/103&--\\
+GPT-5.6-Luna&121/125&125/125&--&--&--\\
+GPT-6.2-Sol&125/125&125/125&--&--&--\\}}
+The MiMo run stopped early in group theory and analysis. Its completed assignments may differ systematically from the missing ones.
+\note{See reports/snapshot/README.md. Rates on partial coverage depend on which formulations were eligible.}
+\end{frame}
+
+\begin{frame}{Appendix B. Coverage of the main experiment}
+\small
+{\renewcommand{\arraystretch}{1.03}
+\tbl{lrrrrr}{Model&Planned&Excluded&Eligible&Accepted&Rate\\\midrule
+Qwen3-1.7B&775&0&775&7&0.9\%\\
+Qwen3-8B&775&0&775&43&5.5\%\\
+Qwen3-14B&775&0&775&81&10.5\%\\
+Gemma4-31B&775&29&746&134&18.0\%\\
+gpt-oss-120b&775&4&771&344&44.6\%\\
+Ergo&775&27&748&460&61.5\%\\
+MiMo-v2.6-Flash&700&202&498&274&55.0\%\\
+GPT-5.6-Luna&250&0&250&246&98.4\%\\
+GPT-6.2-Sol&250&0&250&250&100\%\\\midrule
+Total&5,850&262&5,588&1,839&32.9\%\\}}
+\small Rates reflect different subject mixes and cannot support an overall ranking.
+\par\smallskip\footnotesize
+\refdata{reports/snapshot/README.md}{Subject tables}\quad
+\refdata{docs/decisions.md}{Verification protocol}\quad
+\refdata{reports/topology/robustness.md}{Topology variants}\quad
+\refdata{reports/topology/summary.md}{English-only experiment}
+\note{All tables refer to revision 6e4c334. The public data allow reproduction of the counts but do not include private proof transcripts.}
+\end{frame}
+\end{document}
