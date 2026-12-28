@@ -88,6 +88,8 @@ Prioritize scientific detail. State the task, experimental unit, protocol, cohor
 
 Lead with the research question, explain the acceptance checks, show the measured results and conclude with limits. Label every chart with the cohort, unit and denominator. Finite tasks supply equations. Protocols, languages and budgets vary, so cross-subject rates cannot establish intrinsic mathematical difficulty. Distinguish verifier failures from mathematical mistakes. Link the public evidence at the revision used.
 
+The TikZ charts are part of the Beamer source. For the matched subject chart, update the shared denominator, accepted count and percentage together from the common-prompt analysis. For the topology chart, sum columns 1 through 4 of the complete-problem distribution for the middle segment. Check that the three segments sum to the shared problem count for each model.
+
 Run both passes from the presentation directory with Beamer, the required LaTeX packages and Poppler installed. Stop on any failed command.
 
 ```sh

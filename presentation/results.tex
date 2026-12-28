@@ -2,9 +2,10 @@
 \usetheme{Boadilla}
 \setbeamertemplate{title page}[default][colsep=-4bp,rounded=false,shadow=false]
 \useinnertheme{default}
-\usepackage{booktabs,lmodern}
+\usepackage{booktabs,lmodern,tikz}
 \usefonttheme{professionalfonts}
 \definecolor{navy}{RGB}{38,61,97}
+\definecolor{slate}{RGB}{156,170,188}
 \setbeamercolor{structure}{fg=navy}
 \setbeamercolor{titlelike}{fg=navy,bg=white}
 \setbeamercolor{palette primary}{fg=navy,bg=navy!8}
@@ -95,14 +96,34 @@ For the finite problems, reordering permuted the equations. The distractor intro
 % python src/section.py SUBJECT --common --model ergo --model gpt-oss-120b
 \begin{frame}{Matched comparison by subject}
 Ergo and gpt-oss-120b were the only models with accepted proofs in every subject. We compare them on prompts with two eligible outcomes.
-\tbl{lrrrr}{Subject & Prompts & Ergo & gpt-oss-120b & Difference\\\midrule
-Probability&124&123 (99.2\%)&109 (87.9\%)&11.3 pp\\
-Discrete mathematics&125&125 (100\%)&112 (89.6\%)&10.4 pp\\
-Group theory&236&142 (60.2\%)&81 (34.3\%)&25.8 pp\\
-Analysis&184&27 (14.7\%)&10 (5.4\%)&9.2 pp\\
-Topology&75&41 (54.7\%)&29 (38.7\%)&16.0 pp\\}
-In group theory, both models succeeded on 67 prompts. Ergo alone succeeded on 75 and gpt-oss-120b alone on 14.
-\par\medskip\footnotesize Differences in percentage points use unrounded rates. All splits are included.
+\par\medskip
+\centering
+\begin{tikzpicture}[x=0.082cm,y=0.78cm,font=\footnotesize]
+  \fill[navy] (0,0.70) rectangle +(2,0.21);
+  \node[anchor=west] at (3,0.805) {Ergo};
+  \fill[slate] (22,0.70) rectangle +(2,0.21);
+  \node[anchor=west] at (25,0.805) {gpt-oss-120b};
+  \foreach \tick in {0,25,50,75,100} {
+    \draw[gray!35] (\tick,0.36) -- (\tick,-4.45);
+    \node[below] at (\tick,-4.45) {\tick\%};
+  }
+  % Subject, row, shared prompts, then numerator and percentage for each model.
+  \foreach \subject/\row/\total/\ergoNum/\ergoRate/\gptNum/\gptRate in {
+    Probability/0/124/123/99.2/109/87.9,
+    Discrete mathematics/1/125/125/100/112/89.6,
+    Group theory/2/236/142/60.2/81/34.3,
+    Analysis/3/184/27/14.7/10/5.4,
+    Topology/4/75/41/54.7/29/38.7} {
+    \node[anchor=east,align=right] at (-2,-\row) {\subject\\($n=\total$)};
+    \fill[navy] (0,-\row+0.04) rectangle (\ergoRate,-\row+0.29);
+    \fill[slate] (0,-\row-0.29) rectangle (\gptRate,-\row-0.04);
+    \node[anchor=west] at (\ergoRate,-\row+0.165) {\ergoNum\ (\ergoRate\%)};
+    \node[anchor=west] at (\gptRate,-\row-0.165) {\gptNum\ (\gptRate\%)};
+  }
+  \node[below] at (50,-4.89) {Share of shared prompts accepted};
+\end{tikzpicture}
+\par\medskip
+\raggedright\small Group theory had the largest gap, at 61 accepted prompts out of 236.
 \note{Intersect eligible task IDs within subject. For group theory, 80 prompts received two failures. The appendix gives coverage before matching.}
 \end{frame}
 
@@ -153,6 +174,37 @@ Topology &Ergo &2&3&2&2&2&4&15\\
 &gpt-oss-120b &6&2&1&1&3&2&15\\}}
 \small Ergo solved at least one version of 13 topology problems and all five versions of just four.
 \note{Each version uses a distinct prompt. This is not an estimate of success after five retries. Exclusions can change the mix of complete problems.}
+\end{frame}
+
+\begin{frame}{Consistency on the 15 topology problems}
+Both models received a verdict for every formulation of these problems. Each bar partitions the problems by how many of their five versions the model solved.
+\par\bigskip
+\centering
+\begin{tikzpicture}[x=0.68cm,y=1cm,font=\small]
+  \foreach \tick in {0,3,6,9,12,15} {
+    \draw[gray!35] (\tick,0.35) -- (\tick,-1.45);
+    \node[below] at (\tick,-1.45) {\tick};
+  }
+  \foreach \model/\row/\zero/\mixed in {Ergo/0/2/9,gpt-oss-120b/1/6/7} {
+    \pgfmathtruncatemacro{\boundary}{\zero+\mixed}
+    \pgfmathtruncatemacro{\allSolved}{15-\boundary}
+    \node[anchor=east] at (0,-\row) {\model};
+    \fill[gray!23] (0,-\row-0.24) rectangle (\zero,-\row+0.24);
+    \fill[slate] (\zero,-\row-0.24) rectangle (\boundary,-\row+0.24);
+    \fill[navy] (\boundary,-\row-0.24) rectangle (15,-\row+0.24);
+    \node at (\zero/2,-\row) {\zero};
+    \node at (\zero+\mixed/2,-\row) {\mixed};
+    \node[white] at (\boundary+\allSolved/2,-\row) {\allSolved};
+  }
+  \node[below] at (7.5,-1.85) {Number of problems};
+  \foreach \p/\shade/\labeltext in {0/gray!23/None accepted,5/slate/1--4 accepted,10/navy/All five accepted} {
+    \fill[\shade] (\p,-2.62) rectangle +(0.35,0.21);
+    \node[anchor=west,font=\footnotesize] at (\p+0.43,-2.515) {\labeltext};
+  }
+\end{tikzpicture}
+\par\bigskip
+\raggedright Ergo solved at least one version of 13 problems and all five versions of four. For gpt-oss-120b the corresponding counts were nine and two.
+\note{The counts come from the topology rows in the preceding table and reports/topology/robustness.md.}
 \end{frame}
 
 \begin{frame}{Topology without a supplied Lean statement}
