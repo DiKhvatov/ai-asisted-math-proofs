@@ -27,14 +27,26 @@
 \definecolor{reorder}{HTML}{579FCE}
 \definecolor{rename}{HTML}{9867A9}
 \definecolor{extra}{HTML}{D48132}
-% Arguments: problems per variant, axis ceiling, tick step, six rows, takeaway.
+% Mixed / complete base problems, in chart order. Only five eligible variants count.
+\newcommand{\gapdata}[2]{%
+  \foreach \mixed/\complete [count=\modelid from 0] in {#2}{%
+    \pgfmathparse{100*\mixed/\complete}%
+    \expandafter\xdef\csname gap#1-\modelid\endcsname{\pgfmathresult}%
+    \expandafter\xdef\csname counts#1-\modelid\endcsname{\mixed/\complete}}}
+\gapdata{D}{2/25,7/25,5/25,7/25,11/25,0/25}
+\gapdata{P}{2/25,7/25,6/25,7/25,11/25,1/24}
+\gapdata{A}{0/40,0/40,0/40,0/27,5/37,10/29}
+\gapdata{T}{0/15,0/15,0/15,0/14,7/15,9/15}
+\gapdata{G}{0/50,0/50,2/50,2/39,14/49,13/43}
+\newcommand{\gaprate}[2]{\pgfmathprintnumber[fixed,precision=1]{\csname gap#1-#2\endcsname}\%}
+% Arguments: problems per variant, axis ceiling, tick step, six rows, takeaway, subject.
 % Rows: model index / eligible / canonical / paraphrased / shuffled / renamed / distractors.
-\newcommand{\variantplot}[5]{%
+\newcommand{\variantplot}[6]{%
 \pgfmathtruncatemacro{\planned}{5*#1}
 {\small\textbf{Problems solved} out of #1 per formulation\hfill
-  \textcolor{navy}{Eligible prompts below each model}}\par\smallskip
+  \textcolor{navy}{Below: eligible prompts and robustness gap}}\par\smallskip
 \centering
-\begin{tikzpicture}[x=1cm,y=.88cm,font=\footnotesize]
+\begin{tikzpicture}[x=1cm,y=.82cm,font=\footnotesize]
   \foreach \pos/\shade/\labeltext in
     {0/navy/Original,2.31/para/Paraphrased,5.42/reorder/Reordered,8.25/rename/Renamed,10.92/extra/Distractor}{
     \fill[\shade] (\pos,4.19) rectangle +(.24,.24);
@@ -55,6 +67,7 @@
     \node[font=\footnotesize\bfseries] at (0,-.27) {\ifcase\idx Qwen3\or Qwen3\or Qwen3\or Gemma 4\or GPT-OSS\or Ergo\fi};
     \node[text=navy] at (0,-.68) {\ifcase\idx\relax 1.7B\or 8B\or 14B\or 31B\or 117B\or 1.1T\fi};
     \node[font=\scriptsize,text=black!70] at (0,-1.09) {\nel/\planned};
+    \node[font=\scriptsize\bfseries,text=para!80!black] at (0,-1.52) {Gap: \gaprate{#6}{\idx}};
     \end{scope}
   }
 \end{tikzpicture}
@@ -71,33 +84,52 @@
 \end{frame}
 
 \section{Experimental design}
-\begin{frame}{What does the model have to produce?}
-Both protocols give the model a problem and a Lean theorem statement. The difference is how much of the proof the model writes.
+\begin{frame}[t]{What does the model supply: a number or a proof?}
+Lean is a proof checker. We supply the theorem in Lean and ask the model to complete it. The dark boxes show the model's work.
 \par\medskip
 \centering
-\begin{tikzpicture}[x=0.98cm,y=1cm,font=\small,
-  stage/.style={fill=navy!7,align=center,minimum height=1.04cm,text width=2.7cm},
-  model/.style={stage,fill=navy,text=white,text width=3.1cm},
-  flow/.style={->,thick,navy,shorten >=2pt,shorten <=2pt}]
-  \node[anchor=west,navy,font=\bfseries] at (-1.55,0.95)
-    {Numerical witness generation};
-  \node[stage] (a) at (0,0) {Equations and\\Lean statement};
-  \node[model] (b) at (3.65,0) {Model fills in $k$\\in a fixed proof};
-  \node[stage,text width=3.5cm] (c) at (7.65,0) {Checker rebuilds the\\proof and runs \texttt{omega}};
-  \node[stage] (d) at (11.45,0) {Lean checks\\the proof};
-  \node[anchor=west,navy,font=\bfseries] at (-1.55,-1.04)
-    {Formal proof generation};
-  \node[stage] (e) at (0,-2) {Problem and\\Lean statement};
-  \node[model] (f) at (3.65,-2) {Model chooses\\a strategy};
-  \node[model,text width=3.5cm] (g) at (7.65,-2) {Model writes a proof\\using Mathlib};
-  \node[stage] (h) at (11.45,-2) {Lean checks\\the proof};
-  \foreach \i/\j in {a/b,b/c,c/d,e/f,f/g,g/h}
-    \draw[flow] (\i.east) -- (\j.west);
+\begin{tikzpicture}[font=\small,
+  stage/.style={fill=navy!7,align=center,minimum height=1.48cm,text width=2.92cm},
+  model/.style={stage,fill=navy,text=white},
+  flow/.style={->,thick,navy,shorten >=1pt,shorten <=1pt}]
+  \path[use as bounding box] (-1.6,1.46) rectangle (12.58,-3.76);
+  \node[anchor=west,navy,font=\bfseries] at (-1.68,1.16)
+    {A. Numerical witness generation: find the missing number};
+  \node[stage] (a) at (0,0) {Given equations\\$a+b=100$ and\\$b=70$, find $a$.};
+  \visible<2->{\node[model] (b) at (3.66,0) {The model puts\\$k=30$ in the\\proof template.};
+    \draw[flow] (a.east) -- (b.west);}
+  \visible<3->{\node[stage] (c) at (7.32,0) {The \texttt{omega} tactic\\proves $a=30$ from\\the equations.};
+    \draw[flow] (b.east) -- (c.west);}
+  \visible<4->{\node[stage] (d) at (10.98,0) {Lean checks the\\proof built by\\the tactic.};
+    \draw[flow] (c.east) -- (d.west);}
+  \visible<5->{
+    \node[anchor=west,navy,font=\bfseries] at (-1.68,-1.48)
+      {B. Formal proof generation: choose the steps and write the proof};
+    \node[stage] (e) at (0,-2.65) {Given $f$ even and\\differentiable,\\prove $f'$ is odd.};}
+  \visible<6->{\node[model] (f) at (3.66,-2.65) {The model picks\\the chain rule for\\$x\mapsto f(-x)$.};
+    \draw[flow] (e.east) -- (f.west);}
+  \visible<7->{\node[model] (g) at (7.32,-2.65) {It writes Lean code\\using lemmas from\\Mathlib.};
+    \draw[flow] (f.east) -- (g.west);}
+  \visible<8->{\node[stage] (h) at (10.98,-2.65) {Lean checks the\\model's proof of\\$f'(-x)=-f'(x)$.};
+    \draw[flow] (g.east) -- (h.west);}
 \end{tikzpicture}
-\par\medskip
-\raggedright\small
-The finite problems reduce to linear arithmetic, so one tactic can check every proposed number. The other subjects require a proof tailored to the theorem.
 \note{Dark boxes show the model's work. Both protocols produce formal proofs. Only the separate English-only topology experiment asks the model to write the statement too.}
+\end{frame}
+
+\begin{frame}{Two hypotheses about model size and wording}
+\begin{block}{H1. Larger models retain every success of smaller models}
+If a smaller model solves a prompt, a larger model should solve that same prompt too.
+
+\medskip
+\textbf{Test:} Compare models on identical prompts with verdicts for both. Look for a prompt that only the smaller model solves.
+\end{block}
+\begin{block}{H2. Equivalent formulations preserve the verdict}
+If a model solves a problem in one formulation, it should solve all five versions because the mathematical claim stays the same.
+
+\medskip
+\textbf{Test:} Keep the model and problem fixed. Look for a mix of passes and failures across the five versions.
+\end{block}
+\note{These are predictions about observed single-shot outcomes. Higher average accuracy alone would not establish H1, and equal bar heights would not establish H2.}
 \end{frame}
 
 \begin{frame}{Easy example: find a numerical witness}
@@ -157,39 +189,54 @@ by\\
 \begin{frame}{Problem sets and experimental design}
 We tested whether a model could prove the same result under five formulations. Each model had one attempt per assigned formulation.
 \tbl{lrrrl}{Subject & Problems & Prompts & Models & Required output\\\midrule
-A.1 Discrete mathematics &25&125&6& Count in proof template\\
-A.2 Probability &25&125&6& Numerator in proof template\\
+A.1 Discrete mathematics &25&125&6& One number proof template\\
+A.2 Probability &25&125&6& One number in proof template\\
 B.1 Analysis &40&200&6& Mathlib proof\\
 B.2 Topology &15&75&6& Mathlib proof\\
 B.3 Group theory &50&250&6& Mathlib proof\\}
-The finite tasks supplied the equations. The 155 problems yielded 775 prompts. The five versions of each problem share a mathematical target, so we treat them as related observations.
 \note{See README.md and docs/finite1.md. On the finite tasks the model receives the equations. The conditional probability tasks use a scaled numerator.}
 \end{frame}
 
-\begin{frame}{Verification and exclusions}
-\begin{description}[Mathlib proofs]
-\item[Finite tasks] The model must supply a natural number in a fixed Lean proof template. The checker reconstructs the proof and runs the \texttt{omega} tactic.
-\item[Mathlib proofs] Lean checks the proof against the supplied theorem. The verifier permits only \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound} as axiom dependencies.
-\end{description}
-\begin{block}{Reading the five charts}
-Each bar counts accepted proofs for one model and one formulation. The fraction below a model gives eligible prompts across all five formulations. Technical errors are excluded.
+\newcommand{\evenProblem}{Let $f:\mathbb R\to\mathbb R$ be differentiable and even. Prove that $f'(-x)=-f'(x)$ for every $x$.}
+\newcommand{\evenGoal}{{\footnotesize\ttfamily
+theorem goal (f : $\mathbb R\to\mathbb R$) (hf : Differentiable $\mathbb R$ f)\\
+\quad (h : $\forall$ x, f (-x) = f x) : $\forall$ x, deriv f (-x) = -deriv f x :=\par}}
+
+\begin{frame}[t]{Five formulations of one theorem: wording and order}
+\framesubtitle{Analysis, t23: the derivative of an even function \hfill Shortened prompts}
+\small
+\begin{block}<1->{1. Original: English first, then Lean}
+\evenProblem\par
+\evenGoal
 \end{block}
-\small The six models had 4,650 assignments: 1,069 accepted proofs, 3,521 eligible failures and 60 technical errors.
-\note{See docs/decisions.md and docs/subjects.md. Format violations count as failures even if Lean never runs.}
+\begin{block}<2->{2. Paraphrased: change the wording, keep the Lean statement}
+\textcolor{para}{\textbf{Consider a differentiable even function}} $f:\mathbb R\to\mathbb R$.
+\textcolor{para}{\textbf{Show}} that $f'(-x)=-f'(x)$ for every $x$.\par
+\evenGoal
+\end{block}
+\begin{block}<3->{3. Reordered: put the Lean statement first}
+{\color{navy}\evenGoal}
+\evenProblem
+\end{block}
+\note{Based on t23 in data/analysis1/index.jsonl. English text is condensed for display. Reordering swaps the English and formal blocks without permuting the hypotheses.}
 \end{frame}
 
-\begin{frame}{Five formulations of the same theorem}
-For T03, we kept $\overline{A\cup B}\subseteq F\cup G$ fixed and changed how the prompt presented it.
-\tbl{llcc}{Version & Modification & Ergo & gpt-oss-120b\\\midrule
-Original & English text followed by Lean & Pass & Pass\\
-Paraphrased & Reword the English statement & Pass & Fail\\
-Reordered & Put the Lean declaration first & Pass & Pass\\
-Renamed & Rename Lean identifiers & Pass & Pass\\
-Distractor & Add the fact that 17 is prime & Fail & Pass\\}
-Both models passed four versions. Ergo failed with the distractor and gpt-oss-120b failed on the paraphrase.
-\par\medskip\small
-For the finite problems, reordering permuted the equations. The distractor introduced an unrelated count.
-\note{See data/topology1/catalog.md, reports/topology/robustness.md and docs/finite1.md.}
+\begin{frame}[t]{Five formulations of one theorem: names and extra information}
+\framesubtitle{Analysis, t23: the derivative of an even function \hfill Shortened prompts}
+\small
+\begin{block}<1->{4. Renamed: change Lean identifiers, keep the English statement}
+\evenProblem\par\smallskip
+{\footnotesize\ttfamily
+theorem \textcolor{rename}{\textbf{claimAlt}} (\textcolor{rename}{f$_0$} : $\mathbb R\to\mathbb R$) (hf : Differentiable $\mathbb R$ \textcolor{rename}{f$_0$})\\
+\quad (\textcolor{rename}{h$_0$} : $\forall$ \textcolor{rename}{x$_0$}, \textcolor{rename}{f$_0$} (-\textcolor{rename}{x$_0$}) = \textcolor{rename}{f$_0$ x$_0$}) :
+$\forall$ \textcolor{rename}{x$_0$}, deriv \textcolor{rename}{f$_0$} (-\textcolor{rename}{x$_0$}) = -deriv \textcolor{rename}{f$_0$ x$_0$} :=\par}
+\end{block}
+\begin{block}<2->{5. Distractor: add an unrelated fact to the original prompt}
+\evenProblem\par
+\textcolor{extra!75!black}{\textbf{The integer 17 is prime.}}\par\smallskip
+\evenGoal
+\end{block}
+\note{The renamed version leaves hf unchanged. Each variant starts from the original, so the distractor version restores the original identifiers. The extra fact is not a Lean hypothesis.}
 \end{frame}
 
 \begin{frame}{Model size and active parameters}
@@ -201,6 +248,23 @@ Gemma 4 & 31B & Dense\\
 \href{https://aws.amazon.com/products/ergo/}{Amazon Ergo} & 1.1T & Mixture of experts: 55B active per token\\}
 A larger model can use fewer parameters per token. The three Qwen3 sizes offer a comparison within one family, although quantization and inference settings also vary.
 \note{Labels use model size classes for dense models and published total counts for the two mixture-of-experts models. GPT-OSS-120B rounds the total to 120B in its name.}
+\end{frame}
+
+\begin{frame}{Robustness gap: how often does the verdict change?}
+For each model, keep only problems with a verdict on all five formulations.
+Count a problem as \textbf{mixed} if the model solves one to four versions.
+\begin{block}{Robustness gap}
+$$
+G=\frac{N_{\mathrm{any}}-N_{\mathrm{all}}}{N_{\mathrm{complete}}}
+ =\frac{\text{problems with mixed results}}{\text{problems with five verdicts}}.
+$$
+\end{block}
+\textbf{Example: Ergo on topology.} It solved at least one version of 13 problems and all five versions of 4. The other 2 problems never passed.
+$$
+G=\frac{13-4}{15}=\frac{9}{15}=60\%.
+$$
+\small A zero gap means the verdict never changed. A model that always fails also has a zero gap, so read the gap alongside the number of solved problems.
+\note{Compute independently by model and subject, grouping task IDs by base problem. Exclude the separate English-only topology condition. A single sample per formulation cannot isolate wording effects from sampling variation.}
 \end{frame}
 
 % Source: reports/snapshot/*.csv. Count success == "1" by model and variant.
@@ -215,7 +279,20 @@ A larger model can use fewer parameters per token. The three Qwen3 sizes offer a
   3/125/12/13/12/12/11,
   4/125/23/20/22/24/23,
   5/125/25/25/25/25/25}
-{Ergo solved all 25 problems in every formulation. GPT-OSS solved all five versions of 14 problems.}
+{Ergo solved all 25 problems in every formulation. GPT-OSS solved all five versions of 14 problems.}{D}
+\end{frame}
+
+\begin{frame}{A.1 Solving a problem once is different from solving it every time}
+GPT-OSS and Ergo each solved all 25 counting problems at least once. Only Ergo solved every version of every problem.
+\begin{block}{D07: How many connected components does the forest have?}
+A forest has 53 vertices and 41 edges. The prompt supplies the relation
+$41+c=53$, so the required count is $c=12$.
+\end{block}
+\tbl{lccccc}{Model & Original & Paraphrased & Reordered & Renamed & Distractor\\\midrule
+GPT-OSS & Fail & Fail & Pass & Pass & Pass\\
+Ergo & Pass & Pass & Pass & Pass & Pass\\}
+For GPT-OSS, D07 was one of \textbf{11 problems with mixed results}. Its two failed responses were rejected by the proof filter.
+\note{finite1, D07. All five outcomes were eligible on all 25 bases for both models. A filter rejection does not reveal whether the proposed count was correct.}
 \end{frame}
 
 \subsection{A.2 Probability}
@@ -228,7 +305,18 @@ A larger model can use fewer parameters per token. The three Qwen3 sizes offer a
   3/125/12/8/10/11/11,
   4/125/20/21/23/23/23,
   5/124/25/24/25/25/24}
-{Ergo solved 24 distractor prompts; the 25th had a technical error. GPT-OSS gained three solutions after renaming and lost none.}
+{Ergo solved 24 distractor prompts; the 25th had a technical error. GPT-OSS gained three solutions after renaming and lost none.}{P}
+\end{frame}
+
+\begin{frame}{A.2 A larger model can miss a problem a smaller one solves}
+Gemma solved 52 of 125 probability prompts, compared with 110 of 125 for GPT-OSS and 123 of 124 for Ergo. One prompt reversed that ordering.
+\begin{block}{P03, paraphrased: drawing a card}
+Of 49 equally likely cards, $a$ carry a number below 10 and $b$ carry a number at least 10. Given $a+b=49$ and $b=a+9$, find the numerator of $b/49$.
+\end{block}
+\tbl{cccccc}{Qwen3 1.7B & Qwen3 8B & Qwen3 14B & Gemma 31B & GPT-OSS & Ergo\\\midrule
+Fail & Fail & Fail & \textbf{\textcolor{para}{Pass}} & Fail & Fail\\}
+Since $2b=49+9$, the numerator is \textbf{29}. Gemma was the only model whose proof passed on this wording.
+\note{finite1, P03-paraphrased. The English problem is a translation. GPT-OSS failed the proof filter; the other four failures were type errors.}
 \end{frame}
 
 \section{B. Formal proof generation}
@@ -242,7 +330,19 @@ A larger model can use fewer parameters per token. The three Qwen3 sizes offer a
   3/183/0/0/0/0/0,
   4/197/3/2/1/2/2,
   5/187/7/4/5/4/8}
-{Ergo solved 8 of 38 eligible distractor prompts. Across all five formulations, only Ergo and GPT-OSS produced accepted proofs.}
+{Ergo solved 8 of 38 eligible distractor prompts. Across all five formulations, only Ergo and GPT-OSS produced accepted proofs.}{A}
+\end{frame}
+
+\begin{frame}{B.1 The two models solve different analysis prompts}
+On 184 prompts with verdicts for both models, Ergo solved 27 and GPT-OSS solved 10. Only four successes overlapped.
+\tbl{lcc}{Example prompt & Ergo & GPT-OSS\\\midrule
+t23, original: derivative of an even function & Pass & Fail\\
+t44, paraphrased: double orthogonal complement & Fail & Pass\\}
+\begin{block}{What would a second model add?}
+On t44 the goal was $M^{\perp\perp}=\overline M$ for a linear subspace of a Hilbert space. This wording was one of \textbf{six prompts solved only by GPT-OSS}.
+\end{block}
+Accepting either verified proof would raise the count from 27 to \textbf{33 out of 184}, at the cost of running both models.
+\note{analysis1, t23-canonical and t44-paraphrased. The unit here is a formulation, not a distinct theorem: Ergo passed other versions of t44.}
 \end{frame}
 
 \begin{frame}{Real and functional analysis}
@@ -267,49 +367,20 @@ In real analysis, ten of Ergo's eleven successes were unique to Ergo. In functio
   3/74/0/0/0/0/0,
   4/75/6/6/6/6/5,
   5/75/8/11/8/7/7}
-{On paraphrased prompts, Ergo gained four solutions and lost one. Reordering changed four outcomes but left the count at eight.}
+{On paraphrased prompts, Ergo gained four solutions and lost one. Reordering changed four outcomes but left the count at eight.}{T}
 \end{frame}
 
-\begin{frame}{Consistency on the 15 topology problems}
-Both models received a verdict for every formulation of these problems. Each bar partitions the problems by how many of their five versions the model solved.
-\par\bigskip
-\centering
-\begin{tikzpicture}[x=0.68cm,y=1cm,font=\small]
-  \foreach \tick in {0,3,6,9,12,15} {
-    \draw[gray!35] (\tick,0.35) -- (\tick,-1.45);
-    \node[below] at (\tick,-1.45) {\tick};
-  }
-  \foreach \model/\row/\zero/\mixed in {Ergo/0/2/9,gpt-oss-120b/1/6/7} {
-    \pgfmathtruncatemacro{\boundary}{\zero+\mixed}
-    \pgfmathtruncatemacro{\allSolved}{15-\boundary}
-    \node[anchor=east] at (0,-\row) {\model};
-    \fill[gray!23] (0,-\row-0.24) rectangle (\zero,-\row+0.24);
-    \fill[slate] (\zero,-\row-0.24) rectangle (\boundary,-\row+0.24);
-    \fill[navy] (\boundary,-\row-0.24) rectangle (15,-\row+0.24);
-    \node at (\zero/2,-\row) {\zero};
-    \node at (\zero+\mixed/2,-\row) {\mixed};
-    \node[white] at (\boundary+\allSolved/2,-\row) {\allSolved};
-  }
-  \node[below] at (7.5,-1.85) {Number of problems};
-  \foreach \p/\shade/\labeltext in {0/gray!23/None accepted,5/slate/1--4 accepted,10/navy/All five accepted} {
-    \fill[\shade] (\p,-2.62) rectangle +(0.35,0.21);
-    \node[anchor=west,font=\footnotesize] at (\p+0.43,-2.515) {\labeltext};
-  }
-\end{tikzpicture}
-\par\bigskip
-\raggedright Ergo solved at least one version of 13 problems and all five versions of four. For gpt-oss-120b the corresponding counts were nine and two.
-\note{The counts come from reports/topology/robustness.md.}
-\end{frame}
-
-\begin{frame}{Topology without a supplied Lean statement}
-In a separate experiment, models received the English problem and the Lean environment. They had to write both the theorem and its proof. A semantic review checked whether the statement matched the problem.
-\tbl{lrrrr}{Model & Given statement & English only & Losses & Gains\\\midrule
-Ergo&8/15 (53.3\%)&7/15 (46.7\%)&3&2\\
-gpt-oss-120b&6/15 (40.0\%)&2/15 (13.3\%)&5&1\\}
-For gpt-oss-120b, only one of the six original successes carried over. The model also solved one previously missed problem.
-\par\medskip\small
-All three Qwen3 models and Gemma4-31B scored 0/15 in both conditions. The 90 additional responses fall outside the main study.
-\note{See reports/topology/summary.md. We paired all 15 problems per model by base ID. Each original result is counted once in the main study.}
+\begin{frame}{B.2 The same score can hide four changed outcomes}
+GPT-OSS solved \textbf{6 of 15} topology problems in both orders. Putting the Lean statement before the English text changed which six it solved.
+\tbl{llcc}{ID & Problem & English first & Lean first\\\midrule
+T06 & Closed preimage minus an open set & Pass & Fail\\
+T15 & Boundary of an open set inside a closed set & Pass & Fail\\
+T14 & If $\operatorname{int} A\subseteq B\subseteq A$, then $\operatorname{int} B=\operatorname{int} A$ & Fail & Pass\\
+T38 & Continuous maps agreeing on a dense set & Fail & Pass\\}
+\begin{block}{Two losses and two gains cancel out}
+Only four problems passed in both orders. Comparing the bar heights alone would miss all four changes.
+\end{block}
+\note{topology1, GPT-OSS: canonical versus shuffled, 15 eligible pairs. Four passed both, seven failed both. The two batches ran separately.}
 \end{frame}
 
 \subsection{B.3 Group theory}
@@ -322,7 +393,21 @@ All three Qwen3 models and Gemma4-31B scored 0/15 in both conditions. The 90 add
   3/239/6/4/3/6/3,
   4/249/13/18/14/21/17,
   5/237/33/29/28/26/27}
-{With renamed identifiers, Ergo solved 26 of 46 eligible problems and GPT-OSS solved 21 of 50. The two models responded differently to renaming.}
+{With renamed identifiers, Ergo solved 26 of 46 eligible problems and GPT-OSS solved 21 of 50. The two models responded differently to renaming.}{G}
+\end{frame}
+
+\begin{frame}{B.3 Renaming coincided with opposite changes in success}
+The theorem and selected Lean variables received new names. The assumptions and conclusion stayed mathematically identical.
+\begin{block}{GPT-OSS gained a solution: G1\_04}
+The inverse of a product satisfies $(gh)^{-1}=h^{-1}g^{-1}$.\\
+\textbf{Original: Fail \quad$\longrightarrow$\quad Renamed: Pass}
+\end{block}
+\begin{block}{Ergo lost a solution: G2\_04}
+In a group, if $a^2=1$ and $aba^{-1}=b^7$, prove that $b^{48}=1$.\\
+\textbf{Original: Pass \quad$\longrightarrow$\quad Renamed: Fail}
+\end{block}
+Across eligible pairs, GPT-OSS gained nine and lost one (49 pairs). Ergo gained one and lost seven (45 pairs).
+\note{algebra1: GPT-OSS on G1\_04 and Ergo on G2\_04, canonical versus renamed. These are two different examples, not a head-to-head comparison on a single theorem.}
 \end{frame}
 
 \begin{frame}{Group theory: changes relative to the original}
@@ -342,75 +427,45 @@ GPT-OSS & Paraphrased & 49 & 1 & 6 & $+10.2$ pp\\
 \end{frame}
 
 \section{Conclusions}
-\begin{frame}{Conclusions and limitations}
-\begin{itemize}\setlength{\itemsep}{7pt}
-\item As Qwen3 grew from 1.7B to 8B to 14B, accepted proofs rose from 5 to 20 to 42 in discrete mathematics and from 2 to 18 to 32 in probability. All three sizes scored zero in analysis and topology.
-\item Paraphrasing coincided with a net gain of three successes for Ergo in topology and a net loss of four in group theory.
-\item The finite tasks supplied equations and a fixed proof template. Differences in proof requirements and time limits prevent us from ranking subjects by intrinsic difficulty.
-\end{itemize}
-\begin{block}{Identifying the effect of wording}
-We sampled each prompt once and ran the topology variants in a later batch. Repeating and interleaving the prompts under fixed settings would help separate wording effects from variation between runs.
+\newcommand{\gapcell}[2]{%
+  \pgfmathtruncatemacro{\shadelevel}{1.4*\csname gap#1-#2\endcsname}%
+  \colorbox{reorder!\shadelevel!white}{\parbox[c][.61cm][c]{1.77cm}{\centering
+    \textbf{\gaprate{#1}{#2}}\par{\scriptsize\csname counts#1-#2\endcsname}}}}
+\newcommand{\gapline}[2]{#1 & \gapcell{D}{#2} & \gapcell{P}{#2} &
+  \gapcell{A}{#2} & \gapcell{T}{#2} & \gapcell{G}{#2}\\}
+\begin{frame}{Robustness gap by model and subject}
+\small Mixed problems / problems with five verdicts. Darker cells indicate a larger gap.
+{\setlength{\tabcolsep}{2pt}
+\tbl{lccccc}{Model & Discrete & Probability & Analysis & Topology & Groups\\\midrule
+\gapline{Qwen3 1.7B}{0}
+\gapline{Qwen3 8B}{1}
+\gapline{Qwen3 14B}{2}
+\gapline{Gemma 4 31B}{3}
+\gapline{GPT-OSS 117B}{4}
+\gapline{Ergo 1.1T}{5}}}
+\textbf{0\% gap:} Ergo passed all discrete prompts. Qwen3 1.7B failed all topology prompts.
+\note{Unlike the paired consistency table in the appendix, the denominators here are model-specific. Missing outcomes can change which problems are included.}
+\end{frame}
+
+\begin{frame}{Conclusions: both hypotheses had counterexamples}
+\begin{block}{H1. Larger models did not retain every success}
+Only Gemma solved the paraphrased probability problem P03. In analysis, GPT-OSS solved six prompts that Ergo missed, even though Ergo solved more prompts overall.
 \end{block}
+\begin{block}{H2. Equivalent formulations did not always preserve the verdict}
+GPT-OSS passed three of five versions of D07. Reordering changed four of its topology verdicts. In group theory, renaming coincided with a net gain for GPT-OSS and a net loss for Ergo.
+\end{block}
+\small We sampled each prompt once. These comparisons cannot isolate the effects of wording or parameter count from run-to-run variation and differences between model families.
 \note{Interpret the contrasts descriptively. A future study should keep all variants of a problem together when estimating uncertainty.}
 \end{frame}
 
-\section{Appendix}
-\begin{frame}{Appendix: accepted proofs by model and subject}
-Each entry gives accepted proofs divided by eligible assignments. The columns follow the five subject charts.
-\tbl{lrrrrr}{Model & A.1 Discrete & A.2 Probability & B.1 Analysis & B.2 Topology & B.3 Groups\\\midrule
-Qwen3 1.7B & 5/125 & 2/125 & 0/200 & 0/75 & 0/250\\
-Qwen3 8B & 20/125 & 18/125 & 0/200 & 0/75 & 5/250\\
-Qwen3 14B & 42/125 & 32/125 & 0/200 & 0/75 & 7/250\\
-Gemma 4 31B & 60/125 & 52/125 & 0/183 & 0/74 & 22/239\\
-GPT-OSS 117B & 112/125 & 110/125 & 10/197 & 29/75 & 83/249\\
-Ergo 1.1T & 125/125 & 123/124 & 28/187 & 41/75 & 143/237\\
-}
-\small The charts include all eligible prompts for each model. For a direct comparison, restrict both models to the same eligible prompt IDs.
-\end{frame}
-
-\begin{frame}{Appendix: comparing the same prompts}
-Only prompts with eligible outcomes for both models enter this comparison.
-\tbl{lrrr}{Subject & Shared prompts & Ergo (1.1T) & GPT-OSS (117B)\\\midrule
-A.1 Discrete mathematics &125&125 (100\%)&112 (89.6\%)\\
-A.2 Probability &124&123 (99.2\%)&109 (87.9\%)\\
-B.1 Analysis &184&27 (14.7\%)&10 (5.4\%)\\
-B.2 Topology &75&41 (54.7\%)&29 (38.7\%)\\
-B.3 Group theory &236&142 (60.2\%)&81 (34.3\%)\\}
-The largest gap was in group theory, where Ergo solved 61 more prompts than GPT-OSS out of 236 shared prompts.
-\end{frame}
-
-\begin{frame}{Consistency across all five formulations}
-For 132 of 155 problems, both models received a verdict on all five versions. Each column counts problems with exactly $k$ accepted versions.
-{\renewcommand{\arraystretch}{1.05}
-\tbl{llrrrrrrr}{Subject & Model & $k=0$ & 1 & 2 & 3 & 4 & 5 & Total\\\midrule
-Discrete mathematics &Ergo &0&0&0&0&0&25&25\\
-&gpt-oss-120b &0&0&0&2&9&14&25\\
-Probability & Ergo &0&0&0&0&1&23&24\\
-&gpt-oss-120b &0&0&0&3&7&14&24\\
-Analysis &Ergo &16&3&3&2&1&1&26\\
-&gpt-oss-120b &22&2&1&0&1&0&26\\
-Topology &Ergo &2&3&2&2&2&4&15\\
-&gpt-oss-120b &6&2&1&1&3&2&15\\
-Group theory &Ergo &9&3&2&5&3&20&42\\
-&gpt-oss-120b &21&3&2&2&5&9&42\\}}
-\small Ergo solved at least one version of 13 topology problems and all five versions of just four.
-\note{Each version uses a distinct prompt. This is not an estimate of success after five retries. Exclusions can change the mix of complete problems.}
-\end{frame}
-
-\begin{frame}{Appendix: failure categories by subject}
-Format violations count as failures even when Lean never examines the mathematical content. Technical errors are excluded.
-\tbl{lrrrrr}{Subject & Type error & Open goals & Disallowed & Timeout & Total\\\midrule
-A.1 Discrete mathematics & 346 & 0 & 40 & 0 & 386\\
-A.2 Probability & 376 & 0 & 36 & 0 & 412\\
-B.1 Analysis & 453 & 363 & 308 & 5 & 1129\\
-B.2 Topology & 134 & 190 & 55 & 0 & 379\\
-B.3 Group theory & 637 & 355 & 221 & 2 & 1215\\
-\midrule Total & 1,946 & 908 & 660 & 7 & 3,521\\}
-\small In topology, unfinished proofs were the most frequent failure: 190 of 379 cases.
-\par\medskip\footnotesize
-\refdata{reports/snapshot/README.md}{Subject tables}\quad
-\refdata{docs/decisions.md}{Verification protocol}\quad
-\refdata{reports/topology/robustness.md}{Topology variants}\quad
-\refdata{reports/topology/summary.md}{English-only experiment}
+\begin{frame}{Appendix: project contributions}
+\begin{description}[Anton Kovalchuk]
+\setlength{\itemsep}{10pt}
+\item[Dmitrii Khvatov] Developed the framework, ran models locally, created the probability problems and contributed to the slides.
+\item[Mark Muravskii] Created the analysis problems and contributed to the slides.
+\item[Anton Kovalchuk] Created the group theory problems.
+\item[Fedor Volyanskiy] Created the topology problems.
+\item[Mikhail Lukin] Created the discrete mathematics problems.
+\end{description}
 \end{frame}
 \end{document}
